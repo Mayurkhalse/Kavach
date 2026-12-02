@@ -1,0 +1,17 @@
+Kavach - Third-Party Notices and Attributions
+
+1. OpenCRE (Open Common Requirement Enumeration)
+   https://www.opencre.org
+   Data is published under CC0. Bundled snapshot identifiers and links are derived from OpenCRE.
+
+2. OWASP ASVS (Application Security Verification Standard), OWASP Top 10, OWASP Cheat Sheets
+   Licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+   Kavach stores identifiers, titles, and hyperlinks only; it does not redistribute requirement text.
+
+3. CWE (Common Weakness Enumeration)
+   MITRE Corporation. Referenced by CWE ID and name.
+
+4. Third-party Python packages & JS libraries:
+   - typer, rich, pydantic, pydantic-settings, tree-sitter, tree-sitter-javascript,
+     tree-sitter-typescript, networkx, httpx, mcp, jinja2, pathspec, pyyaml, tomli-w
+   - Cytoscape.js (MIT License) for interactive HTML graph visualization (if vendored).

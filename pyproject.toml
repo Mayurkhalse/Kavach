@@ -1,0 +1,100 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kavach"
+version = "0.1.0"
+description = "A verified application coupling map and standards-grounded security audit workflow for AI coding agents."
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "Kavach Contributors"}
+]
+dependencies = [
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.0",
+    "tree-sitter>=0.21.0",
+    "tree-sitter-javascript>=0.21.0",
+    "tree-sitter-typescript>=0.21.0",
+    "networkx>=3.3",
+    "httpx>=0.27.0",
+    "mcp>=1.0.0",
+    "jinja2>=3.1.4",
+    "pathspec>=0.12.1",
+    "pyyaml>=6.0.1",
+    "tomli-w>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "pytest-timeout>=2.3.1",
+    "hypothesis>=6.100.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+    "types-PyYAML>=6.0.12",
+]
+watch = [
+    "watchfiles>=0.22.0",
+]
+
+[project.scripts]
+kavach = "kavach.cli.app:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+kavach = [
+    "graph/schema.sql",
+    "standards/data/*",
+    "audit/catalog/**/*.yaml",
+    "resolvers/*.yaml",
+    "render/html/*.j2",
+    "render/html/assets/*",
+    "agents/templates/*.j2",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers --strict-config --timeout=120"
+markers = [
+    "harness_claude_code: harness conformance for Claude Code",
+    "harness_codex: harness conformance for Codex",
+    "harness_antigravity: harness conformance for Antigravity",
+    "harness_generic: harness tests that apply to every harness",
+    "real_harness: needs a real agent, credentials and network (nightly only)",
+    "slow: long-running test",
+    "platform: cross-platform behaviour test",
+    "quarantined: known flaky, tracked by an issue",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["kavach"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
