@@ -21,6 +21,7 @@ from kavach.audit.coverage import compute_coverage
 from kavach.audit.planner import next_tasks, plan_audit
 from kavach.audit.report.builder import diff_runs, evaluate_gate, write_report
 from kavach.audit.validator import submit_task_result
+from kavach.bench.report import render_benchmark_json, render_benchmark_markdown, run_benchmark
 from kavach.core.config import KavachConfig, default_kavach_toml, load_config
 from kavach.core.errors import ExitCode, KavachError, NotScannedError
 from kavach.core.logging import setup_logging
@@ -464,6 +465,37 @@ def serve(
         typer.echo(f"Unsupported transport: {transport}", err=True)
         raise typer.Exit(code=ExitCode.USAGE)
     run_stdio_server()
+
+
+@app.command()
+def benchmark(
+    ctx: typer.Context,
+    fixtures: Annotated[Path, typer.Option("--fixtures", help="Fixtures root directory.")] = Path("tests/fixtures"),
+    truth: Annotated[Path | None, typer.Option("--truth", help="Ground-truth YAML directory.")] = None,
+    out_json: Annotated[Path | None, typer.Option("--out-json", help="Write JSON accuracy report.")] = None,
+    out_md: Annotated[Path | None, typer.Option("--out-md", help="Write Markdown accuracy report.")] = None,
+    gate: Annotated[bool, typer.Option("--gate", help="Exit non-zero if any §15.3 gate fails.")] = False,
+) -> None:
+    """Run deterministic ground-truth accuracy & security benchmark."""
+    st = _get_state(ctx)
+    report = run_benchmark(fixtures_root=fixtures.resolve(), truth_dir=truth.resolve() if truth else None)
+    j_str = render_benchmark_json(report)
+    m_str = render_benchmark_markdown(report)
+
+    if out_json is not None:
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(j_str + "\n", encoding="utf-8")
+    if out_md is not None:
+        out_md.parent.mkdir(parents=True, exist_ok=True)
+        out_md.write_text(m_str, encoding="utf-8")
+
+    if st.json_out:
+        typer.echo(j_str)
+    elif not st.quiet:
+        console.print(m_str)
+
+    if gate and not report.passed:
+        raise typer.Exit(code=ExitCode.VALIDATION_OR_GATE)
 
 
 @app.command()
