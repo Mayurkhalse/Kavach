@@ -32,14 +32,14 @@ def run_venv_smoke(wheel: Path) -> None:
         py = _venv_exe(vdir, "python")
         subprocess.run([str(py), "-m", "pip", "install", "--quiet", str(wheel)], check=True)
         kavach_bin = _venv_exe(vdir, "kavach")
-        subprocess.run([str(kavach_bin), "doctor", "--json"], check=True)
+        subprocess.run([str(kavach_bin), "--json", "doctor"], check=True)
 
 
 def run_pipx_smoke(wheel: Path) -> None:
     if shutil.which("pipx") is None:
         raise RuntimeError("pipx is not installed on PATH")
     subprocess.run(["pipx", "install", "--force", str(wheel)], check=True)
-    subprocess.run(["kavach", "doctor", "--json"], check=True)
+    subprocess.run(["kavach", "--json", "doctor"], check=True)
 
 
 def main() -> int:

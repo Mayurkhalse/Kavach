@@ -78,7 +78,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 addopts = "-ra --strict-markers --strict-config --timeout=120"
 markers = [
     "harness_claude_code: harness conformance for Claude Code",
