@@ -11,3 +11,5 @@ build/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+.coverage
+coverage.xml

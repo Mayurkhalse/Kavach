@@ -52,6 +52,51 @@ def test_mcp_server_tools_registered_and_callable(tmp_path: Path) -> None:
     sum_res = json.loads(summary_fn())
     assert sum_res["nodes"]["Endpoint"] == 3
 
+    find_res = json.loads(mcp._tool_manager._tools["kavach_find_node"].fn(query="users"))
+    assert len(find_res["nodes"]) >= 1
+
+    node_res = json.loads(mcp._tool_manager._tools["kavach_node"].fn(id="endpoint:GET:/api/users"))
+    assert node_res["node"]["name"] == "GET /api/users"
+
+    nbr_res = json.loads(mcp._tool_manager._tools["kavach_neighbors"].fn(id="endpoint:GET:/api/users"))
+    assert len(nbr_res["nodes"]) >= 1
+
+    tr_res = json.loads(mcp._tool_manager._tools["kavach_trace"].fn(from_id="endpoint:GET:/api/users"))
+    assert "paths" in tr_res
+
+    imp_res = json.loads(mcp._tool_manager._tools["kavach_impact"].fn(id="endpoint:GET:/api/users"))
+    assert imp_res["total"] >= 1
+
+    ep_res = json.loads(mcp._tool_manager._tools["kavach_endpoint"].fn(method="GET", path="/api/users"))
+    assert ep_res["endpoint"]["name"] == "GET /api/users"
+
+    unr_res = json.loads(mcp._tool_manager._tools["kavach_unresolved"].fn())
+    assert "unresolved" in unr_res
+
+    mmd_res = mcp._tool_manager._tools["kavach_render"].fn(view="overview", format="mermaid")
+    assert "flowchart LR" in mmd_res
+
+    std_res = json.loads(mcp._tool_manager._tools["kavach_standard_lookup"].fn(query="270-568"))
+    assert std_res["cre_id"] == "270-568"
+
+    srch_res = json.loads(mcp._tool_manager._tools["kavach_standard_search"].fn(text="SQL"))
+    assert len(srch_res["matches"]) >= 1
+
+    # Audit status via MCP
+    plan_res = json.loads(mcp._tool_manager._tools["kavach_audit_plan"].fn(profile="quick"))
+    st_res = json.loads(mcp._tool_manager._tools["kavach_audit_status"].fn(run_id=plan_res["run_id"]))
+    assert st_res["run_id"] == plan_res["run_id"]
+
+    # Render JSON & HTML via MCP
+    j_res = json.loads(mcp._tool_manager._tools["kavach_render"].fn(view="overview", format="json"))
+    assert Path(j_res["path"]).is_file()
+    h_res = json.loads(mcp._tool_manager._tools["kavach_render"].fn(view="overview", format="html"))
+    assert Path(h_res["path"]).is_file()
+
+    # Resolve/dismiss unresolved via MCP (unknown id returns ok=False cleanly)
+    res_unr = json.loads(mcp._tool_manager._tools["kavach_resolve_unresolved"].fn(id="unr:nonexistent", dismiss=True))
+    assert res_unr["ok"] is False
+
 
 def test_agent_installer_idempotent_and_removable(tmp_path: Path) -> None:
     written = install_agent_files(tmp_path, agent="all")

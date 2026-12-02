@@ -1,0 +1,5 @@
+[allowlist]
+description = "Allow intentional seeded secret in test fixtures"
+paths = [
+  '''tests/fixtures/vuln_mini/app\.py''',
+]

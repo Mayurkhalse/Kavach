@@ -6,9 +6,9 @@ import shutil
 from pathlib import Path
 
 import pytest
+from tests.harness.simulators.base import HarnessProfile, SimulatedAgent
 
 from kavach.core.models import Evidence, NodeAssessment, TaskResult, Verdict
-from tests.harness.simulators.base import HarnessProfile, SimulatedAgent
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 

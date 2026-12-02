@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 
-class NodeKind(str, Enum):
+class NodeKind(StrEnum):
     COMPONENT = "Component"
     HOOK = "Hook"
     PAGE = "Page"
@@ -30,7 +30,7 @@ class NodeKind(str, Enum):
     FILE = "File"
 
 
-class EdgeKind(str, Enum):
+class EdgeKind(StrEnum):
     IMPORTS = "IMPORTS"
     RENDERS = "RENDERS"
     USES_HOOK = "USES_HOOK"
@@ -132,7 +132,7 @@ class ScanSummary(BaseModel):
 
 
 # Audit models
-class Verdict(str, Enum):
+class Verdict(StrEnum):
     PASS = "pass"
     FAIL = "fail"
     UNCERTAIN = "uncertain"

@@ -15,10 +15,7 @@ def safe_repo_path(repo_root: Path, user_path: str | None = None) -> Path:
     if user_path is None or user_path == "" or user_path == ".":
         return root
     p = Path(user_path)
-    if p.is_absolute():
-        resolved = p.resolve()
-    else:
-        resolved = (root / p).resolve()
+    resolved = p.resolve() if p.is_absolute() else (root / p).resolve()
     try:
         resolved.relative_to(root)
     except ValueError as exc:

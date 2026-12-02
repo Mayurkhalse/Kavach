@@ -20,7 +20,7 @@ class KavachError(Exception):
     code: str = "INTERNAL_ERROR"
     exit_code: int = ExitCode.ERROR
 
-    def __init__(self, message: str, *, details: dict | None = None) -> None:
+    def __init__(self, message: str, *, details: dict[str, object] | None = None) -> None:
         super().__init__(message)
         self.message = message
         self.details = details or {}

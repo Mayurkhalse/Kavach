@@ -7,7 +7,7 @@ import json
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from kavach.audit.catalog_loader import load_catalog
 from kavach.audit.severity import compute_severity
@@ -148,11 +148,15 @@ def submit_task_result(
                     errors.append(err)
                 if allowed_files and ev.file not in allowed_files:
                     errors.append(f"Evidence file {ev.file} outside allowed scope/neighbors")
-            if a.verdict == Verdict.PASS and pre_hard == "no_authn_middleware" and a.node_id in pre_cand_ids:
-                if len(a.rationale.strip()) < 10:
-                    errors.append(
-                        f"Node {a.node_id}: precheck flagged no_authn_middleware; PASS requires explicit rationale"
-                    )
+            if (
+                a.verdict == Verdict.PASS
+                and pre_hard == "no_authn_middleware"
+                and a.node_id in pre_cand_ids
+                and len(a.rationale.strip()) < 10
+            ):
+                errors.append(
+                    f"Node {a.node_id}: precheck flagged no_authn_middleware; PASS requires explicit rationale"
+                )
 
         # Validate findings
         for fsub in result.findings:
@@ -203,7 +207,14 @@ def submit_task_result(
                 for ev in fsub.evidence
             ]
 
-            ver_status = "unverified" if (check.verification == "always" or (check.verification == "second_pass_on_fail" and final_sev in ("high", "critical"))) else "not_required"
+            ver_status: Literal["unverified", "confirmed", "refuted", "uncertain", "not_required"] = (
+                "unverified"
+                if (
+                    check.verification == "always"
+                    or (check.verification == "second_pass_on_fail" and final_sev in ("high", "critical"))
+                )
+                else "not_required"
+            )
 
             finding_obj = Finding(
                 id=fid,

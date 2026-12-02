@@ -328,7 +328,7 @@ def resolve_facts(
 
     # Mark intentionally public endpoints from config
     public_set = {p.upper() for p in config.audit.public_endpoints}
-    for ep_id, ep_node in endpoint_nodes.items():
+    for _ep_id, ep_node in endpoint_nodes.items():
         key = f"{ep_node.attrs.get('method')}:{ep_node.attrs.get('path')}".upper()
         if key in public_set:
             ep_node.attrs["intentionally_public"] = True

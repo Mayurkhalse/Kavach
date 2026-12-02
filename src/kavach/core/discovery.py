@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 import pathspec
 
@@ -66,7 +67,7 @@ def _detect_lang(path: Path) -> str | None:
     return None
 
 
-def _load_ignore_spec(repo_root: Path, extra_excludes: list[str]) -> pathspec.PathSpec:
+def _load_ignore_spec(repo_root: Path, extra_excludes: list[str]) -> pathspec.PathSpec[Any]:
     patterns: list[str] = list(extra_excludes)
     for ignore_name in (".gitignore", ".kavachignore"):
         ignore_file = repo_root / ignore_name
@@ -101,7 +102,7 @@ def _detect_frameworks(repo_root: Path, languages: set[str]) -> set[str]:
             data = json.loads(pkg_path.read_text(encoding="utf-8", errors="replace"))
         except (OSError, json.JSONDecodeError):
             continue
-        deps = {}
+        deps: dict[str, str] = {}
         deps.update(data.get("dependencies") or {})
         deps.update(data.get("devDependencies") or {})
         if "react" in deps:
@@ -160,9 +161,7 @@ def _is_minified_or_generated(raw: bytes) -> bool:
     if b"@generated" in head or b"DO NOT EDIT" in head:
         return True
     first_nl = raw.find(b"\n")
-    if first_nl > 2000 or (first_nl == -1 and len(raw) > 2000):
-        return True
-    return False
+    return bool(first_nl > 2000 or (first_nl == -1 and len(raw) > 2000))
 
 
 def discover_repo(repo_root: Path, config: KavachConfig) -> tuple[list[SourceFile], ProjectContext]:

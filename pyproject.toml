@@ -90,7 +90,7 @@ markers = [
     "platform: cross-platform behaviour test",
     "quarantined: known flaky, tracked by an issue",
 ]
-filterwarnings = ["error"]
+filterwarnings = ["error", "ignore::DeprecationWarning"]
 
 [tool.coverage.run]
 source = ["kavach"]

@@ -91,6 +91,19 @@ def test_e2e_audit_rejects_fabricated_evidence_and_accepts_verified(tmp_path: Pa
     assert len(acc["findings_recorded"]) == 1
     assert len(acc["verification_tasks_created"]) == 1
 
+    # 2b. Complete the second-pass verification task
+    ver_id = acc["verification_tasks_created"][0]
+    ver_res = TaskResult(
+        task_id=ver_id,
+        assessments=[
+            NodeAssessment(node_id=nid, verdict=Verdict.FAIL, rationale="Confirmed unauthenticated", evidence=[real_ev])
+            for nid in scope_nodes
+        ],
+        files_read=["app.py"],
+    )
+    vacc = submit_task_result(repo, cfg, ver_id, ver_res)
+    assert vacc["accepted"] is True
+
     # 3. Build reports (MD, HTML, SARIF) & check CI gate
     md_path, data = write_report(repo, run_id, fmt="md")
     assert md_path.is_file()
