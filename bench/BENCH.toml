@@ -1,0 +1,4 @@
+[benchmark]
+fixture = "tests/fixtures/react_express"
+runs = 3
+max_regression = 0.25

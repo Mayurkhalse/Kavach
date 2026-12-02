@@ -1,0 +1,29 @@
+schema = 1
+
+[claude-code]
+tested_version = "FILL_ME"
+docs_url = "https://docs.anthropic.com/en/docs/claude-code"
+config_files = [".mcp.json", "CLAUDE.md", ".claude/skills/kavach/SKILL.md"]
+config_format = "json"
+tool_prefix = "mcp__kavach__"
+max_tool_result_bytes = 20000
+strict = true
+
+[codex]
+tested_version = "FILL_ME"
+docs_url = "https://developers.openai.com/codex"
+config_files = ["AGENTS.md"]
+config_format = "toml"
+tool_prefix = ""
+max_tool_result_bytes = 20000
+strict = true
+
+[antigravity]
+tested_version = "FILL_ME"
+docs_url = "FILL_ME"
+config_files = ["AGENTS.md", ".agent/skills/kavach/SKILL.md", ".mcp.json"]
+config_format = "json"
+tool_prefix = ""
+max_tool_result_bytes = 20000
+headless_mode = "unknown"
+strict = false
