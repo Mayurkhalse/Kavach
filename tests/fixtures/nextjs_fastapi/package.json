@@ -1,0 +1,7 @@
+{
+  "name": "nextjs-fastapi-fixture",
+  "dependencies": {
+    "next": "^14.2.0",
+    "react": "^18.2.0"
+  }
+}

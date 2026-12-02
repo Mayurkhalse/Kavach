@@ -78,3 +78,14 @@ findings:
     end_line: 16
     endpoint: "POST /api/users/{}"
     description: "Raw SQL template-literal interpolation in updateUser"
+
+  # nextjs_fastapi: /api/health is intentionally unguarded by middleware matcher
+  - fixture: nextjs_fastapi
+    check_id: KV-AUTHZ-001
+    category: authn_authz
+    severity: high
+    file: "src/app/api/health/route.ts"
+    start_line: 3
+    end_line: 5
+    endpoint: "GET /api/health"
+    description: "Unauthenticated health route outside middleware matcher"

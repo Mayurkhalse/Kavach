@@ -153,3 +153,94 @@ edges:
     src_file: "app.py"
     dst_kind: DataStore
     dst_name: "User"
+
+  # nextjs_fastapi: UI / API client -> Endpoint (including next.config rewrite)
+  - fixture: nextjs_fastapi
+    relation: INVOKES
+    src_kind: ApiCall
+    src_name: "GET /api/py/orders"
+    src_file: "src/lib/api.ts"
+    dst_kind: Endpoint
+    dst_name: "GET /orders"
+    dst_file: "backend/main.py"
+
+  - fixture: nextjs_fastapi
+    relation: INVOKES
+    src_kind: ApiCall
+    src_name: "DELETE /api/items/{}"
+    src_file: "src/app/orders/page.tsx"
+    dst_kind: Endpoint
+    dst_name: "DELETE /api/items/{}"
+    dst_file: "src/app/api/items/[id]/route.ts"
+
+  # nextjs_fastapi: Next.js middleware matcher & FastAPI Depends
+  - fixture: nextjs_fastapi
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /api/items/{}"
+    src_file: "src/app/api/items/[id]/route.ts"
+    dst_kind: Middleware
+    dst_name: "nextjs_middleware"
+    dst_file: "src/middleware.ts"
+
+  - fixture: nextjs_fastapi
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "DELETE /api/items/{}"
+    src_file: "src/app/api/items/[id]/route.ts"
+    dst_kind: Middleware
+    dst_name: "nextjs_middleware"
+    dst_file: "src/middleware.ts"
+
+  - fixture: nextjs_fastapi
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /orders"
+    src_file: "backend/main.py"
+    dst_kind: Middleware
+    dst_name: "nextjs_middleware"
+    dst_file: "src/middleware.ts"
+
+  - fixture: nextjs_fastapi
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "POST /orders"
+    src_file: "backend/main.py"
+    dst_kind: Middleware
+    dst_name: "nextjs_middleware"
+    dst_file: "src/middleware.ts"
+
+  - fixture: nextjs_fastapi
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /orders"
+    src_file: "backend/main.py"
+    dst_kind: Middleware
+    dst_name: "get_db"
+    dst_file: "backend/main.py"
+
+  - fixture: nextjs_fastapi
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "POST /orders"
+    src_file: "backend/main.py"
+    dst_kind: Middleware
+    dst_name: "get_db"
+    dst_file: "backend/main.py"
+
+  # nextjs_fastapi: data access
+  - fixture: nextjs_fastapi
+    relation: READS
+    src_kind: Handler
+    src_name: "list_orders"
+    src_file: "backend/main.py"
+    dst_kind: DataStore
+    dst_name: "Order"
+
+  - fixture: nextjs_fastapi
+    relation: WRITES
+    src_kind: Handler
+    src_name: "create_order"
+    src_file: "backend/main.py"
+    dst_kind: DataStore
+    dst_name: "Order"
