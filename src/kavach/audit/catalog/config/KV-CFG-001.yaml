@@ -1,0 +1,22 @@
+id: KV-CFG-001
+title: CORS policy restricts origins and credentials safely
+cre: ["408-678"]
+cwe: [942]
+owasp_top10_2025: ["A05"]
+category: config
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: cors_csrf_config
+scope_strategy: whole_app
+severity_default: medium
+severity_max: high
+agent_prompt: |
+  Inspect CORS configuration. Report FAIL if wildcard '*' is enabled alongside credentials
+  or on sensitive endpoints without justification.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: none
+tags: [asvs-l1, quick]

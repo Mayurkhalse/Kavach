@@ -1,0 +1,27 @@
+id: KV-AUTHZ-001
+title: Every non-public endpoint enforces authentication
+cre: ["270-568"]
+cwe: [306]
+owasp_top10_2025: ["A01"]
+category: authn_authz
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: endpoints_without_authn
+scope_strategy: per_endpoint_batch
+batch_size: 10
+severity_default: high
+severity_max: critical
+agent_prompt: |
+  For each endpoint below, decide whether it should be publicly reachable.
+  Inspect the handler and any middleware listed by the precheck. Report PASS if
+  authentication is enforced or the endpoint is intentionally public (e.g. /health, /login),
+  FAIL if sensitive data or state change is reachable without authentication, and UNCERTAIN if unclear.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+  allowed_files: scope_plus_graph_neighbors
+verification: second_pass_on_fail
+runtime_note: "Cannot confirm deployed gateway/WAF authentication enforcement from source."
+tags: [asvs-l1, api-top10, quick]

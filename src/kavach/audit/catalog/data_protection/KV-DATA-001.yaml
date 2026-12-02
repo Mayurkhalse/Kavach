@@ -1,0 +1,22 @@
+id: KV-DATA-001
+title: No hard-coded secrets or credentials in source files
+cre: ["223-780"]
+cwe: [798]
+owasp_top10_2025: ["A02"]
+category: data_protection
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: secrets_candidates
+scope_strategy: whole_app
+severity_default: high
+severity_max: critical
+agent_prompt: |
+  Inspect secret candidates flagged by the precheck. Confirm whether real credentials,
+  API keys, or signing secrets are hard-coded (excluding obvious test/example placeholders).
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: second_pass_on_fail
+tags: [asvs-l1, quick]

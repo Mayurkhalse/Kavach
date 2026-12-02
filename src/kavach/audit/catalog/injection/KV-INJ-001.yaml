@@ -1,0 +1,23 @@
+id: KV-INJ-001
+title: SQL queries use parameterization instead of string interpolation
+cre: ["161-851"]
+cwe: [89]
+owasp_top10_2025: ["A03"]
+category: injection
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: input_to_sink_paths
+scope_strategy: per_endpoint_batch
+batch_size: 10
+severity_default: high
+severity_max: critical
+agent_prompt: |
+  Inspect raw SQL queries reachable from the listed endpoints. Report FAIL if user-controlled
+  input is concatenated or interpolated into SQL strings without parameterized bindings.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: second_pass_on_fail
+tags: [asvs-l1, quick]

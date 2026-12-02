@@ -1,0 +1,23 @@
+id: KV-DATA-002
+title: Sensitive fields are excluded from API responses and logs
+cre: ["623-550"]
+cwe: [200]
+owasp_top10_2025: ["A02"]
+category: data_protection
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: endpoints_without_authn
+scope_strategy: per_endpoint_batch
+batch_size: 10
+severity_default: medium
+severity_max: high
+agent_prompt: |
+  Inspect handlers touching sensitive models (User, Payment, Token). Confirm password hashes,
+  tokens, or secrets are not serialized into responses or logs.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: second_pass_on_fail
+tags: [asvs-l1]

@@ -1,0 +1,23 @@
+id: KV-AUTHZ-002
+title: Write endpoints enforce authorization checks
+cre: ["124-564"]
+cwe: [862]
+owasp_top10_2025: ["A01"]
+category: authn_authz
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: write_endpoints_without_authz
+scope_strategy: per_endpoint_batch
+batch_size: 10
+severity_default: high
+severity_max: critical
+agent_prompt: |
+  Inspect each state-changing endpoint (POST/PUT/PATCH/DELETE or data write).
+  Verify whether role/permission authorization is enforced before mutating data.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: second_pass_on_fail
+tags: [asvs-l1, api-top10, quick]

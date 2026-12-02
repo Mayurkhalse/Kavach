@@ -1,0 +1,22 @@
+id: KV-INJ-002
+title: OS commands are not constructed from untrusted input
+cre: ["712-402"]
+cwe: [78]
+owasp_top10_2025: ["A03"]
+category: injection
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: input_to_sink_paths
+scope_strategy: whole_app
+severity_default: high
+severity_max: critical
+agent_prompt: |
+  Inspect command execution calls (exec, spawn, subprocess, os.system). Report FAIL if
+  untrusted input can reach shell arguments or command strings without strict allow-listing.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: second_pass_on_fail
+tags: [asvs-l1, quick]

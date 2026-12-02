@@ -1,0 +1,22 @@
+id: KV-CFG-002
+title: Debug mode and stack trace exposure are disabled
+cre: ["783-355"]
+cwe: [489]
+owasp_top10_2025: ["A05"]
+category: config
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: debug_and_error_exposure
+scope_strategy: whole_app
+severity_default: medium
+severity_max: high
+agent_prompt: |
+  Check error handlers and debug flags. Report FAIL if stack traces or debug modes are
+  enabled unconditionally in production code paths.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: none
+tags: [asvs-l1]

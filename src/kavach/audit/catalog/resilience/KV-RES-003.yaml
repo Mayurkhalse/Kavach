@@ -1,0 +1,22 @@
+id: KV-RES-003
+title: Outbound HTTP calls specify explicit timeouts
+cre: ["330-217"]
+cwe: [400]
+owasp_top10_2025: ["A04"]
+category: resilience
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: outbound_without_timeout
+scope_strategy: whole_app
+severity_default: low
+severity_max: medium
+agent_prompt: |
+  Inspect outbound HTTP calls (requests/httpx/fetch/axios) in backend handlers and verify
+  explicit timeouts are configured.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: none
+tags: [asvs-l1, resilience]

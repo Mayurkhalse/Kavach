@@ -1,0 +1,23 @@
+id: KV-AUTHZ-003
+title: Object-level authorization enforced on parameterized endpoints (IDOR)
+cre: ["724-770"]
+cwe: [639]
+owasp_top10_2025: ["A01"]
+category: authn_authz
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: idor_candidates
+scope_strategy: per_endpoint_batch
+batch_size: 10
+severity_default: high
+severity_max: critical
+agent_prompt: |
+  For each endpoint with a resource ID path parameter, verify that the handler checks
+  ownership or tenant membership of the authenticated principal before reading or modifying the record.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: second_pass_on_fail
+tags: [asvs-l1, api-top10, quick]

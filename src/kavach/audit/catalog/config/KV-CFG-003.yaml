@@ -1,0 +1,22 @@
+id: KV-CFG-003
+title: Security headers middleware is configured
+cre: ["636-347"]
+cwe: [693]
+owasp_top10_2025: ["A05"]
+category: config
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: cors_csrf_config
+scope_strategy: whole_app
+severity_default: low
+severity_max: medium
+agent_prompt: |
+  Verify whether security headers (e.g., helmet or equivalent middleware) are configured
+  at the application or gateway layer.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: none
+tags: [asvs-l1]

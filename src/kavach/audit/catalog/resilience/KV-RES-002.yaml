@@ -1,0 +1,22 @@
+id: KV-RES-002
+title: List queries and payload sizes are bounded
+cre: ["330-217"]
+cwe: [400]
+owasp_top10_2025: ["A04"]
+category: resilience
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: unbounded_operations
+scope_strategy: per_endpoint_batch
+batch_size: 10
+severity_default: low
+severity_max: medium
+agent_prompt: |
+  Check list endpoints for pagination/limit caps and request body size limits.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: none
+tags: [asvs-l1, resilience]

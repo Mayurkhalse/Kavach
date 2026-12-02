@@ -1,0 +1,22 @@
+id: KV-INJ-003
+title: Dynamic code evaluation (eval/Function) avoids untrusted input
+cre: ["248-152"]
+cwe: [95]
+owasp_top10_2025: ["A03"]
+category: injection
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: input_to_sink_paths
+scope_strategy: whole_app
+severity_default: high
+severity_max: critical
+agent_prompt: |
+  Inspect any eval/exec/Function usage flagged by the precheck and verify whether untrusted
+  input can reach it.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: second_pass_on_fail
+tags: [asvs-l1]

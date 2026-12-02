@@ -1,0 +1,15 @@
+id: KV-RES-004
+title: Network and CDN/WAF L7 DDoS mitigation
+cre: ["482-866"]
+cwe: [770]
+owasp_top10_2025: ["A04"]
+category: resilience
+detectable_by: runtime-only
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+scope_strategy: whole_app
+severity_default: info
+severity_max: info
+runtime_note: "CDN/WAF behaviour, real capacity, and L3/L4 DDoS mitigation cannot be verified from source code."
+tags: [asvs-l1, resilience]

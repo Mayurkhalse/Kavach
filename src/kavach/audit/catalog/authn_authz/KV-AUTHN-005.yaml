@@ -1,0 +1,22 @@
+id: KV-AUTHN-005
+title: JWT signatures and algorithms are verified safely
+cre: ["542-270"]
+cwe: [347]
+owasp_top10_2025: ["A07"]
+category: authn_authz
+detectable_by: graph+agent
+applies_to:
+  node_kind: Endpoint
+  frameworks: [express, fastify, nestjs, fastapi, flask, django, nextjs]
+precheck: jwt_misuse
+scope_strategy: whole_app
+severity_default: high
+severity_max: critical
+agent_prompt: |
+  Inspect JWT verification sites flagged by the precheck. Confirm signature verification
+  is enabled, algorithm confusion is prevented, and signing keys are not hard-coded.
+evidence_rules:
+  require_snippet: true
+  min_evidence_per_fail: 1
+verification: second_pass_on_fail
+tags: [asvs-l1, quick]
