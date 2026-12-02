@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 _PARAM_COLON = re.compile(r"^:([A-Za-z_][A-Za-z0-9_]*)$")
 _PARAM_BRACE = re.compile(r"^\{([^}:*]+)(?::([^}]+))?\}$")
 _PARAM_FLASK = re.compile(r"^<(?:[^:>]+:)?([^>]+)>$")
+_PARAM_NEXT_OPT_CATCHALL = re.compile(r"^\[\[\.\.\.([^\]]+)\]\]$")
 _PARAM_NEXT_CATCHALL = re.compile(r"^\[\.\.\.([^\]]+)\]$")
 _PARAM_NEXT = re.compile(r"^\[([^\]]+)\]$")
 _PARAM_TEMPLATE = re.compile(r"^\$\{([^}]+)\}$")
@@ -19,9 +20,12 @@ def canonicalise_segment(seg: str) -> tuple[str, str | None]:
     """Canonicalise a single path segment; return (canonical_seg, param_name_or_None)."""
     if not seg:
         return "", None
-    if seg == "*" or _PARAM_NEXT_CATCHALL.match(seg):
-        m = _PARAM_NEXT_CATCHALL.match(seg)
-        return "{**}", m.group(1) if m else "wildcard"
+    if seg == "*":
+        return "{**}", "wildcard"
+    if m := _PARAM_NEXT_OPT_CATCHALL.match(seg):
+        return "{**}", m.group(1)
+    if m := _PARAM_NEXT_CATCHALL.match(seg):
+        return "{**}", m.group(1)
     if m := _PARAM_BRACE.match(seg):
         name, typ = m.group(1), m.group(2)
         if typ == "path":

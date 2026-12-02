@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlparse
 
 from kavach.core.config import KavachConfig
 from kavach.core.ids import (
@@ -13,6 +14,7 @@ from kavach.core.ids import (
     env_id,
     external_id,
     file_id,
+    infra_id,
     package_id,
     store_id,
     symbol_id,
@@ -272,6 +274,7 @@ def resolve_facts(
     global_middlewares: list[tuple[Fact, str, int]] = []
     router_middlewares: list[tuple[Fact, str, int]] = []
     route_middlewares: list[tuple[Fact, str, int]] = []
+    nextjs_middlewares: list[tuple[Fact, str, int]] = []
 
     for f in by_kind["http.middleware_use"]:
         scope = f.data.get("scope", "global")
@@ -281,11 +284,18 @@ def resolve_facts(
             global_middlewares.append((f, mw_ref, order))
         elif scope == "router":
             router_middlewares.append((f, mw_ref, order))
+        elif scope == "nextjs_matcher":
+            nextjs_middlewares.append((f, mw_ref, order))
         else:
             route_middlewares.append((f, mw_ref, order))
 
-    def attach_mw(ep_id: str, f: Fact, mw_ref: str, order: int) -> None:
+    def attach_mw(
+        ep_id: str, f: Fact, mw_ref: str, order: int, *, category_override: str | None = None
+    ) -> None:
         cat, cat_conf = categorise_middleware(mw_ref)
+        if category_override and category_override in ("authn", "authz", "other"):
+            cat = category_override
+            cat_conf = 0.85 if cat in ("authn", "authz") else 0.70
         mw_id = symbol_id(NodeKind.MIDDLEWARE.value, f.file, mw_ref)
         gb.add_node(
             Node(
@@ -325,6 +335,28 @@ def resolve_facts(
         ep_id = route_key_to_endpoint.get(target)
         if ep_id and ep_id in endpoint_nodes:
             attach_mw(ep_id, f, mw_ref, order)
+
+    # Attach Next.js matcher-based middleware
+    for f, mw_ref, order in nextjs_middlewares:
+        matchers = f.data.get("target", [])
+        if isinstance(matchers, str):
+            matchers = [matchers]
+        cat_hint = f.data.get("category_hint")
+        for ep_id, ep_node in endpoint_nodes.items():
+            ep_path = str(ep_node.attrs.get("path", ""))
+            if any(_nextjs_matcher_matches(str(m), ep_path) for m in matchers):
+                attach_mw(ep_id, f, mw_ref, order, category_override=cat_hint)
+
+    # Build proxy rewrite rules from config + infra.proxy facts
+    proxy_rules: list[dict[str, str]] = list(ctx.proxies)
+    for f in by_kind["infra.proxy"]:
+        if f.data.get("kind") == "rewrite":
+            src_pat = str(f.data.get("source", ""))
+            dst_pat = str(f.data.get("destination", ""))
+            src_pref = _strip_catchall_suffix(src_pat)
+            dst_pref = _strip_catchall_suffix(urlparse(dst_pat).path if "://" in dst_pat else dst_pat)
+            if src_pref:
+                proxy_rules.append({"from": src_pref, "to_prefix": dst_pref})
 
     # Mark intentionally public endpoints from config
     public_set = {p.upper() for p in config.audit.public_endpoints}
@@ -371,13 +403,16 @@ def resolve_facts(
         candidates = trie.match(method, canon_path)
         rung_conf = 0.90 if has_expr else 0.95
 
-        # Rung 5: proxy rewrite fallback
-        if not candidates and ctx.proxies:
-            for proxy in ctx.proxies:
+        # Rung 5: proxy rewrite fallback (kavach.toml proxies + next.config rewrites)
+        if not candidates and proxy_rules:
+            for proxy in proxy_rules:
                 pfrom = proxy.get("from", "")
+                pto_pref = proxy.get("to_prefix", "")
                 if pfrom and canon_path.startswith(pfrom):
-                    stripped = canon_path[len(pfrom) :] or "/"
-                    candidates = trie.match(method, stripped)
+                    rem = canon_path[len(pfrom) :]
+                    rewritten = (pto_pref.rstrip("/") + "/" + rem.lstrip("/")) if pto_pref else rem
+                    rewritten = "/" + rewritten.lstrip("/")
+                    candidates = trie.match(method, rewritten)
                     if candidates:
                         rung_conf = 0.80
                         break
@@ -536,4 +571,89 @@ def resolve_facts(
                 )
             )
 
+    # 7. Imported function CALLS, Server Actions, and Unresolved config items
+    called_targets: set[str] = set()
+    for f in by_kind["symbol.call"]:
+        caller_name = str(f.data.get("caller", ""))
+        callee_name = str(f.data.get("callee", ""))
+        src_nid = symbol_lookup.get((f.file, caller_name))
+        dst_cands = global_symbol_by_name.get(callee_name, [])
+        if src_nid and dst_cands:
+            dst_nid = dst_cands[0]
+            called_targets.add(dst_nid)
+            gb.add_edge(
+                Edge(
+                    id=edge_id(src_nid, dst_nid, EdgeKind.CALLS.value),
+                    src=src_nid,
+                    dst=dst_nid,
+                    kind=EdgeKind.CALLS,
+                    confidence=0.90,
+                    provenance="static",
+                    resolver="symbols@0.1.0",
+                    evidence=[_ev_from_fact(f)],
+                )
+            )
+
+    for f in by_kind["nextjs.server_action"]:
+        aname = str(f.data.get("name", ""))
+        if not aname:
+            continue
+        aid = symbol_id(NodeKind.SERVICE.value, f.file, aname)
+        gb.add_node(
+            Node(
+                id=aid,
+                kind=NodeKind.SERVICE,
+                name=aname,
+                file=f.file,
+                start_line=f.start_line,
+                end_line=f.end_line,
+                attrs={"server_action": True},
+            )
+        )
+        if aid not in called_targets:
+            gb.add_unresolved(
+                UnresolvedItem(
+                    id=unresolved_id("server_action", aid, aname),
+                    kind="server_action",
+                    site=aid,
+                    hint={"name": aname, "reason": "Next.js server action has no statically resolved UI caller"},
+                )
+            )
+
+    for f in by_kind["unresolved.config"]:
+        site_id = infra_id("config", f.file)
+        gb.add_node(
+            Node(
+                id=site_id,
+                kind=NodeKind.INFRA_UNIT,
+                name=Path(f.file).name,
+                file=f.file,
+                start_line=f.start_line,
+                end_line=f.end_line,
+            )
+        )
+        kind = str(f.data.get("kind", "config"))
+        gb.add_unresolved(
+            UnresolvedItem(
+                id=unresolved_id(kind, site_id, f"{f.start_line}"),
+                kind=kind,
+                site=site_id,
+                hint=dict(f.data),
+            )
+        )
+
     return gb
+
+
+def _strip_catchall_suffix(path: str) -> str:
+    for suffix in ("/:path*", "/{**}", "/*"):
+        if path.endswith(suffix):
+            return path[: -len(suffix)] or "/"
+    return path.rstrip("/") or "/"
+
+
+def _nextjs_matcher_matches(matcher: str, ep_path: str) -> bool:
+    pref = _strip_catchall_suffix(matcher)
+    if pref == "/":
+        return True
+    return ep_path == pref or ep_path.startswith(pref + "/")

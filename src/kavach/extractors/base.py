@@ -30,6 +30,7 @@ def get_extractors() -> list[Extractor]:
     import kavach.extractors.infra.dotenv  # noqa: F401
     import kavach.extractors.js.express  # noqa: F401
     import kavach.extractors.js.http_client  # noqa: F401
+    import kavach.extractors.js.nextjs  # noqa: F401
     import kavach.extractors.js.react  # noqa: F401
     import kavach.extractors.py.fastapi  # noqa: F401
     import kavach.extractors.py.sqlalchemy  # noqa: F401
