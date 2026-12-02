@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:;" />
+<title>Kavach Map — {{ repo_name }}</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8;
+    --danger: #ef4444; --warn: #f59e0b; --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; color: var(--accent); }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: auto; }
+  input, select, button { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 12px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  main { display: flex; flex: 1; overflow: hidden; }
+  #canvas-wrap { flex: 1; position: relative; overflow: auto; background: #0b1120; }
+  svg { display: block; min-width: 100%; min-height: 100%; }
+  aside { width: 340px; background: var(--panel); border-left: 1px solid var(--border); padding: 14px; overflow-y: auto; font-size: 13px; }
+  .node-card { cursor: pointer; }
+  .node-card rect { rx: 6; ry: 6; stroke-width: 1.5; }
+  .node-card.dimmed { opacity: 0.2; }
+  .node-card.selected rect { stroke: #38bdf8 !important; stroke-width: 3; }
+  .edge-line { fill: none; stroke: #64748b; stroke-width: 1.5; }
+  .edge-line.dimmed { opacity: 0.12; }
+  .edge-line.highlighted { stroke: #38bdf8; stroke-width: 2.5; }
+  .edge-line.dashed { stroke-dasharray: 5,4; }
+  .edge-line.dotted { stroke-dasharray: 2,3; }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; background: var(--bg); border: 1px solid var(--border); margin-right: 4px; }
+  .badge.public { border-color: var(--warn); color: var(--warn); }
+  .badge.guarded { border-color: var(--ok); color: var(--ok); }
+  pre { background: var(--bg); padding: 8px; border-radius: 6px; overflow-x: auto; font-size: 11px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kavach Map · {{ repo_name }}</h1>
+  <span class="badge">scan: {{ scan_id }}</span>
+  <div class="controls">
+    <input id="search" type="search" placeholder="Filter node / path..." />
+    <select id="kindFilter"><option value="">All kinds</option></select>
+    <label><input id="hideLow" type="checkbox" /> Hide &lt;0.50 conf</label>
+    <button id="resetBtn">Reset</button>
+  </div>
+</header>
+<main>
+  <div id="canvas-wrap"><svg id="svg"></svg></div>
+  <aside id="sidebar">
+    <h3 style="margin-top:0">Details</h3>
+    <p style="color:var(--muted)">Click any node to trace upstream callers and downstream data/externals.</p>
+    <div id="details"></div>
+  </aside>
+</main>
+<script>
+const GRAPH = {{ graph_json | safe }};
+const LAYERS = [
+  { name: "UI", kinds: ["Component", "Hook", "Page", "ApiClient"] },
+  { name: "API", kinds: ["ApiCall", "Endpoint"] },
+  { name: "Backend", kinds: ["Middleware", "Handler", "Service"] },
+  { name: "Data / Async / Ext", kinds: ["Model", "DataStore", "Queue", "Job", "ExternalService", "EnvVar", "InfraUnit"] }
+];
+
+const svg = document.getElementById("svg");
+const detailsEl = document.getElementById("details");
+const searchEl = document.getElementById("search");
+const kindEl = document.getElementById("kindFilter");
+const hideLowEl = document.getElementById("hideLow");
+const resetBtn = document.getElementById("resetBtn");
+
+const kinds = [...new Set(GRAPH.nodes.map(n => n.kind))].sort();
+kinds.forEach(k => {
+  const o = document.createElement("option");
+  o.value = k; o.textContent = k;
+  kindEl.appendChild(o);
+});
+
+const nodeMap = new Map(GRAPH.nodes.map(n => [n.id, n]));
+const outAdj = new Map();
+const inAdj = new Map();
+GRAPH.edges.forEach(e => {
+  if (!outAdj.has(e.src)) outAdj.set(e.src, []);
+  if (!inAdj.has(e.dst)) inAdj.set(e.dst, []);
+  outAdj.get(e.src).push(e);
+  inAdj.get(e.dst).push(e);
+});
+
+let selectedId = null;
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function reachable(startId, adj, dirKey) {
+  const seen = new Set([startId]);
+  const q = [startId];
+  const edgeIds = new Set();
+  while (q.length) {
+    const cur = q.shift();
+    for (const e of (adj.get(cur) || [])) {
+      edgeIds.add(e.id);
+      const nxt = e[dirKey];
+      if (!seen.has(nxt)) { seen.add(nxt); q.push(nxt); }
+    }
+  }
+  return { nodes: seen, edges: edgeIds };
+}
+
+function render() {
+  const q = searchEl.value.trim().toLowerCase();
+  const kf = kindEl.value;
+  const hideLow = hideLowEl.checked;
+
+  const colW = 280, rowH = 64, padX = 30, padY = 46;
+  const positions = new Map();
+  let maxRows = 1;
+
+  LAYERS.forEach((layer, colIdx) => {
+    const lnodes = GRAPH.nodes.filter(n => layer.kinds.includes(n.kind) && (!kf || n.kind === kf) && (!q || n.name.toLowerCase().includes(q) || n.id.toLowerCase().includes(q)));
+    maxRows = Math.max(maxRows, lnodes.length);
+    lnodes.forEach((n, rowIdx) => {
+      positions.set(n.id, { x: padX + colIdx * colW, y: padY + rowIdx * rowH, w: 220, h: 44 });
+    });
+  });
+
+  const width = Math.max(1150, LAYERS.length * colW + 40);
+  const height = Math.max(600, maxRows * rowH + 80);
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.innerHTML = "";
+
+  // Layer headers
+  LAYERS.forEach((layer, idx) => {
+    const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t.setAttribute("x", padX + idx * colW);
+    t.setAttribute("y", 24);
+    t.setAttribute("fill", "#94a3b8");
+    t.setAttribute("font-size", "12");
+    t.setAttribute("font-weight", "bold");
+    t.textContent = layer.name;
+    svg.appendChild(t);
+  });
+
+  let hiNodes = null, hiEdges = null;
+  if (selectedId && nodeMap.has(selectedId)) {
+    const down = reachable(selectedId, outAdj, "dst");
+    const up = reachable(selectedId, inAdj, "src");
+    hiNodes = new Set([...down.nodes, ...up.nodes]);
+    hiEdges = new Set([...down.edges, ...up.edges]);
+  }
+
+  // Edges
+  GRAPH.edges.forEach(e => {
+    if (hideLow && e.confidence < 0.5) return;
+    const p1 = positions.get(e.src), p2 = positions.get(e.dst);
+    if (!p1 || !p2) return;
+    const x1 = p1.x + p1.w, y1 = p1.y + p1.h / 2;
+    const x2 = p2.x, y2 = p2.y + p2.h / 2;
+    const mx = (x1 + x2) / 2;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    let cls = "edge-line";
+    if (e.confidence < 0.5) cls += " dotted";
+    else if (e.confidence < 0.8) cls += " dashed";
+    if (hiEdges) cls += hiEdges.has(e.id) ? " highlighted" : " dimmed";
+    path.setAttribute("class", cls);
+    svg.appendChild(path);
+  });
+
+  // Nodes
+  positions.forEach((pos, nid) => {
+    const n = nodeMap.get(nid);
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    let cls = "node-card";
+    if (selectedId === nid) cls += " selected";
+    else if (hiNodes && !hiNodes.has(nid)) cls += " dimmed";
+    g.setAttribute("class", cls);
+    g.addEventListener("click", () => { selectedId = nid; showDetails(n); render(); });
+
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", pos.x); rect.setAttribute("y", pos.y);
+    rect.setAttribute("width", pos.w); rect.setAttribute("height", pos.h);
+    let fill = "#1e293b", stroke = "#475569";
+    if (n.kind === "Endpoint" && n.attrs && n.attrs.public_candidate) stroke = "#f59e0b";
+    if (n.kind === "Endpoint" && n.attrs && n.attrs.public_candidate === false) stroke = "#22c55e";
+    rect.setAttribute("fill", fill); rect.setAttribute("stroke", stroke);
+    g.appendChild(rect);
+
+    const ktxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    ktxt.setAttribute("x", pos.x + 8); ktxt.setAttribute("y", pos.y + 15);
+    ktxt.setAttribute("fill", "#94a3b8"); ktxt.setAttribute("font-size", "10");
+    ktxt.textContent = n.kind;
+    g.appendChild(ktxt);
+
+    const ntxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    ntxt.setAttribute("x", pos.x + 8); ntxt.setAttribute("y", pos.y + 32);
+    ntxt.setAttribute("fill", "#f1f5f9"); ntxt.setAttribute("font-size", "12");
+    ntxt.textContent = n.name.length > 28 ? n.name.slice(0, 26) + "…" : n.name;
+    g.appendChild(ntxt);
+
+    svg.appendChild(g);
+  });
+}
+
+function showDetails(n) {
+  let badges = `<span class="badge">${esc(n.kind)}</span>`;
+  if (n.kind === "Endpoint" && n.attrs) {
+    badges += n.attrs.public_candidate
+      ? `<span class="badge public">public_candidate</span>`
+      : `<span class="badge guarded">guarded</span>`;
+  }
+  const loc = n.file ? `${esc(n.file)}:${n.start_line || 1}` : "n/a";
+  const summary = `Node: ${n.id}\nKind: ${n.kind}\nFile: ${loc}\nAttrs: ${JSON.stringify(n.attrs)}`;
+  detailsEl.innerHTML = `
+    <div style="margin-bottom:8px">${badges}</div>
+    <div><strong>${esc(n.name)}</strong></div>
+    <div style="color:var(--muted);margin:4px 0 8px">${loc}</div>
+    <pre>${esc(JSON.stringify(n.attrs, null, 2))}</pre>
+    <button id="copyCtx">Copy as agent context</button>
+  `;
+  document.getElementById("copyCtx").onclick = () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(summary);
+  };
+}
+
+searchEl.oninput = render;
+kindEl.onchange = render;
+hideLowEl.onchange = render;
+resetBtn.onclick = () => { selectedId = null; searchEl.value = ""; kindEl.value = ""; detailsEl.innerHTML = ""; render(); };
+
+if (location.hash.startsWith("#node=")) {
+  const id = decodeURIComponent(location.hash.slice(6));
+  if (nodeMap.has(id)) { selectedId = id; showDetails(nodeMap.get(id)); }
+}
+render();
+</script>
+</body>
+</html>
