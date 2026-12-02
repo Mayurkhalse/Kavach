@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from collections.abc import Iterable
 
 from kavach.core.models import Fact, ProjectContext, SourceFile
@@ -16,6 +17,21 @@ from kavach.parsing.pyast import (
 )
 from kavach.parsing.snippets import snippet_hash
 
+_MODEL_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*$")
+
+
+def _resolve_model_ref(node: ast.AST) -> str | None:
+    """Resolve a SQLAlchemy model/table reference from a Name, Attribute, or identifier string literal."""
+    name = expr_to_name(node)
+    if name:
+        return name
+    raw = get_str_constant(node)
+    if raw is not None:
+        stripped = raw.strip()
+        if _MODEL_IDENT_RE.match(stripped):
+            return stripped
+    return None
+
 
 def _seg(lines: list[str], s: int, e: int) -> str:
     return "\n".join(lines[max(0, s - 1) : min(len(lines), e)])
@@ -23,7 +39,7 @@ def _seg(lines: list[str], s: int, e: int) -> str:
 
 class SQLAlchemyExtractor:
     id = "py.sqlalchemy"
-    version = "0.1.0"
+    version = "0.1.1"
     languages = {"py"}
 
     def applies(self, file: SourceFile, ctx: ProjectContext) -> bool:
@@ -73,26 +89,27 @@ class SQLAlchemyExtractor:
                 s, e = node_lines(call)
                 sha = snippet_hash(_seg(lines, s, e))
                 if cname.endswith(".query") and call.args:
-                    model_name = expr_to_name(call.args[0])
-                    facts.append(
-                        Fact(
-                            kind="data.query",
-                            file=file.relpath,
-                            start_line=s,
-                            end_line=e,
-                            data={
-                                "model_or_table": model_name,
-                                "op": "read",
-                                "is_raw": False,
-                                "uses_interpolation": False,
-                                "enclosing_symbol": fn.name,
-                            },
-                            snippet_sha256=sha,
+                    model_name = _resolve_model_ref(call.args[0])
+                    if model_name:
+                        facts.append(
+                            Fact(
+                                kind="data.query",
+                                file=file.relpath,
+                                start_line=s,
+                                end_line=e,
+                                data={
+                                    "model_or_table": model_name,
+                                    "op": "read",
+                                    "is_raw": False,
+                                    "uses_interpolation": False,
+                                    "enclosing_symbol": fn.name,
+                                },
+                                snippet_sha256=sha,
+                            )
                         )
-                    )
                 elif cname.endswith(".add") or cname.endswith(".commit") or cname.endswith(".delete"):
                     if call.args:
-                        model_name = expr_to_name(call.args[0])
+                        model_name = _resolve_model_ref(call.args[0])
                         facts.append(
                             Fact(
                                 kind="data.query",
