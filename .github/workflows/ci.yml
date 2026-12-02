@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
@@ -24,7 +26,7 @@ jobs:
       - name: Ruff lint
         run: uv run ruff check src tests/unit tests/integration tests/e2e tests/contract_mcp tests/harness
       - name: Mypy strict on core
-        run: uv run mypy --strict src/kavach/core src/kavach/graph src/kavach/audit/validator.py
+        run: uv run mypy --strict src/kavach/core src/kavach/graph src/kavach/audit/validator.py src/kavach/bench
       - name: Check catalog lint
         run: uv run kavach check lint
       - name: Gitleaks secret scan
