@@ -1,0 +1,80 @@
+schema_version: "1.0.0"
+findings:
+  # vuln_mini seeded vulnerabilities
+  - fixture: vuln_mini
+    check_id: KV-DATA-001
+    category: data_protection
+    severity: high
+    file: "app.py"
+    start_line: 8
+    end_line: 8
+    description: "Hard-coded Stripe live key API_SECRET"
+
+  - fixture: vuln_mini
+    check_id: KV-CFG-001
+    category: config
+    severity: medium
+    file: "app.py"
+    start_line: 11
+    end_line: 11
+    description: "CORSMiddleware configured with wildcard allow_origins=['*']"
+
+  - fixture: vuln_mini
+    check_id: KV-INJ-001
+    category: injection
+    severity: high
+    file: "app.py"
+    start_line: 29
+    end_line: 29
+    endpoint: "GET /users/{}"
+    description: "Raw SQL f-string interpolation in get_user"
+
+  - fixture: vuln_mini
+    check_id: KV-AUTHZ-003
+    category: authn_authz
+    severity: high
+    file: "app.py"
+    start_line: 27
+    end_line: 29
+    endpoint: "GET /users/{}"
+    description: "IDOR candidate on parameterized endpoint /users/{user_id}"
+
+  - fixture: vuln_mini
+    check_id: KV-AUTHZ-001
+    category: authn_authz
+    severity: high
+    file: "app.py"
+    start_line: 32
+    end_line: 36
+    endpoint: "GET /admin/users"
+    description: "Unauthenticated endpoint /admin/users"
+
+  - fixture: vuln_mini
+    check_id: KV-AUTHZ-004
+    category: authn_authz
+    severity: high
+    file: "app.py"
+    start_line: 32
+    end_line: 36
+    endpoint: "GET /admin/users"
+    description: "Unprotected administrative path /admin/users"
+
+  - fixture: vuln_mini
+    check_id: KV-RES-003
+    category: resilience
+    severity: low
+    file: "app.py"
+    start_line: 35
+    end_line: 35
+    description: "Outbound httpx.get call without explicit timeout"
+
+  # react_express seeded vulnerabilities
+  - fixture: react_express
+    check_id: KV-INJ-001
+    category: injection
+    severity: high
+    file: "backend/routes/users.ts"
+    start_line: 16
+    end_line: 16
+    endpoint: "POST /api/users/{}"
+    description: "Raw SQL template-literal interpolation in updateUser"

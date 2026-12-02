@@ -1,0 +1,155 @@
+schema_version: "1.0.0"
+edges:
+  # react_express: frontend/UserList.tsx -> backend endpoints
+  - fixture: react_express
+    relation: INVOKES
+    src_kind: ApiCall
+    src_name: "GET /api/users"
+    src_file: "frontend/UserList.tsx"
+    dst_kind: Endpoint
+    dst_name: "GET /api/users"
+    dst_file: "backend/routes/users.ts"
+
+  - fixture: react_express
+    relation: INVOKES
+    src_kind: ApiCall
+    src_name: "POST /api/users/{}"
+    src_file: "frontend/UserList.tsx"
+    dst_kind: Endpoint
+    dst_name: "POST /api/users/{}"
+    dst_file: "backend/routes/users.ts"
+
+  # react_express: middleware guards
+  - fixture: react_express
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /api/users"
+    src_file: "backend/routes/users.ts"
+    dst_kind: Middleware
+    dst_name: "requireAuth"
+    dst_file: "backend/routes/users.ts"
+
+  - fixture: react_express
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "POST /api/users/{}"
+    src_file: "backend/routes/users.ts"
+    dst_kind: Middleware
+    dst_name: "requireAuth"
+    dst_file: "backend/routes/users.ts"
+
+  - fixture: react_express
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /api/users"
+    src_file: "backend/routes/users.ts"
+    dst_kind: Middleware
+    dst_name: "express.json"
+    dst_file: "backend/app.ts"
+
+  - fixture: react_express
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "POST /api/users/{}"
+    src_file: "backend/routes/users.ts"
+    dst_kind: Middleware
+    dst_name: "express.json"
+    dst_file: "backend/app.ts"
+
+  - fixture: react_express
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /health"
+    src_file: "backend/app.ts"
+    dst_kind: Middleware
+    dst_name: "express.json"
+    dst_file: "backend/app.ts"
+
+  # react_express: data access
+  - fixture: react_express
+    relation: READS
+    src_kind: Handler
+    src_name: "listUsers"
+    src_file: "backend/routes/users.ts"
+    dst_kind: DataStore
+    dst_name: "users"
+
+  - fixture: react_express
+    relation: WRITES
+    src_kind: Handler
+    src_name: "updateUser"
+    src_file: "backend/routes/users.ts"
+    dst_kind: DataStore
+    dst_name: "users"
+
+  # vuln_mini: middleware guards
+  - fixture: vuln_mini
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /health"
+    src_file: "app.py"
+    dst_kind: Middleware
+    dst_name: "CORSMiddleware"
+    dst_file: "app.py"
+
+  - fixture: vuln_mini
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /users/{}"
+    src_file: "app.py"
+    dst_kind: Middleware
+    dst_name: "CORSMiddleware"
+    dst_file: "app.py"
+
+  - fixture: vuln_mini
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /users/{}"
+    src_file: "app.py"
+    dst_kind: Middleware
+    dst_name: "get_current_user"
+    dst_file: "app.py"
+
+  - fixture: vuln_mini
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /users/{}"
+    src_file: "app.py"
+    dst_kind: Middleware
+    dst_name: "get_db"
+    dst_file: "app.py"
+
+  - fixture: vuln_mini
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /admin/users"
+    src_file: "app.py"
+    dst_kind: Middleware
+    dst_name: "CORSMiddleware"
+    dst_file: "app.py"
+
+  - fixture: vuln_mini
+    relation: GUARDED_BY
+    src_kind: Endpoint
+    src_name: "GET /admin/users"
+    src_file: "app.py"
+    dst_kind: Middleware
+    dst_name: "get_db"
+    dst_file: "app.py"
+
+  # vuln_mini: data access
+  - fixture: vuln_mini
+    relation: READS
+    src_kind: Handler
+    src_name: "get_user"
+    src_file: "app.py"
+    dst_kind: DataStore
+    dst_name: "sql_db"
+
+  - fixture: vuln_mini
+    relation: READS
+    src_kind: Handler
+    src_name: "admin_list_users"
+    src_file: "app.py"
+    dst_kind: DataStore
+    dst_name: "User"
