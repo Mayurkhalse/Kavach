@@ -1,0 +1,64 @@
+authn:
+  - passport.authenticate
+  - requireAuth
+  - require_auth
+  - authenticate
+  - verifyToken
+  - verify_token
+  - verifyJwt
+  - get_current_user
+  - get_current_active_user
+  - IsAuthenticated
+  - login_required
+  - jwt_required
+  - expressjwt
+  - authMiddleware
+  - auth_middleware
+  - OAuth2PasswordBearer
+  - HTTPBearer
+
+authz:
+  - requireRole
+  - require_role
+  - requireAdmin
+  - require_admin
+  - checkPermission
+  - check_permission
+  - permission_required
+  - IsAdminUser
+  - hasRole
+  - authorize
+
+rate_limit:
+  - rateLimit
+  - rate_limit
+  - rateLimiter
+  - express-rate-limit
+  - slowapi
+  - limiter
+  - throttle
+
+validation:
+  - validate
+  - validateBody
+  - validateRequest
+  - celebrate
+  - joi
+  - zod
+  - pydantic
+  - Depends
+
+cors:
+  - cors
+  - CORSMiddleware
+
+csrf:
+  - csurf
+  - csrf
+  - csrfProtect
+
+logging:
+  - morgan
+  - logger
+  - requestLogger
+  - pino
